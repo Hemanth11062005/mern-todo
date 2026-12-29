@@ -1,12 +1,13 @@
 name: Retry A1.Flex launch
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "0 */5 * * *"
   workflow_dispatch: {}
 
 jobs:
   launch:
     runs-on: ubuntu-latest
+    timeout-minutes: 345
     steps:
       - name: Install OCI CLI
         run: pip install oci-cli
@@ -25,19 +26,30 @@ jobs:
           region=${{ secrets.OCI_REGION }}
           EOF
           echo "${{ secrets.VM_SSH_PUBLIC_KEY }}" > ~/ssh_key.pub
-          
-      - name: Attempt launch
+
+      - name: Retry loop
         run: |
-          oci compute instance launch \
-            --no-retry \
-            --compartment-id "${{ secrets.OCI_COMPARTMENT_ID }}" \
-            --availability-domain "${{ secrets.OCI_AD }}" \
-            --shape "VM.Standard.A1.Flex" \
-            --shape-config '{"ocpus":4,"memoryInGBs":24}' \
-            --display-name "grook-vm" \
-            --image-id "${{ secrets.OCI_IMAGE_ID }}" \
-            --subnet-id "${{ secrets.OCI_SUBNET_ID }}" \
-            --assign-public-ip true \
-            --ssh-authorized-keys-file ~/ssh_key.pub \
-            --wait-for-state RUNNING \
-            --max-wait-seconds 60
+          END=$((SECONDS + 20400))
+          while [ $SECONDS -lt $END ]; do
+            echo "$(date): attempting launch..."
+            oci compute instance launch \
+              --no-retry \
+              --compartment-id "${{ secrets.OCI_COMPARTMENT_ID }}" \
+              --availability-domain "${{ secrets.OCI_AD }}" \
+              --shape "VM.Standard.A1.Flex" \
+              --shape-config '{"ocpus":4,"memoryInGBs":24}' \
+              --display-name "grook-vm" \
+              --image-id "${{ secrets.OCI_IMAGE_ID }}" \
+              --subnet-id "${{ secrets.OCI_SUBNET_ID }}" \
+              --assign-public-ip true \
+              --ssh-authorized-keys-file ~/ssh_key.pub \
+              --wait-for-state RUNNING \
+              --max-wait-seconds 60
+
+            if [ $? -eq 0 ]; then
+              echo "SUCCESS! Instance launched."
+              exit 0
+            fi
+            echo "Failed (likely capacity). Retrying in 60s..."
+            sleep 60
+          done

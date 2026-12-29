@@ -48,6 +48,7 @@ jobs:
 
             if [ $? -eq 0 ]; then
               echo "SUCCESS! Instance launched."
+              curl -d "grook-vm is up! Check Oracle Console for the public IP." ntfy.sh/grook-vm-ready-x7k2
               exit 0
             fi
             echo "Failed (likely capacity). Retrying in 60s..."

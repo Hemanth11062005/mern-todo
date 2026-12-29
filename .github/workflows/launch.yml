@@ -39,4 +39,5 @@ jobs:
             --assign-public-ip true \
             --ssh-authorized-keys-file ~/ssh_key.pub \
             --wait-for-state RUNNING \
-            --max-wait-seconds 60
+            --max-wait-seconds 60 \
+            --debug

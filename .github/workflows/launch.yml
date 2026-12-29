@@ -25,10 +25,11 @@ jobs:
           region=${{ secrets.OCI_REGION }}
           EOF
           echo "${{ secrets.VM_SSH_PUBLIC_KEY }}" > ~/ssh_key.pub
-
+          
       - name: Attempt launch
         run: |
           oci compute instance launch \
+            --no-retry \
             --compartment-id "${{ secrets.OCI_COMPARTMENT_ID }}" \
             --availability-domain "${{ secrets.OCI_AD }}" \
             --shape "VM.Standard.A1.Flex" \
@@ -39,5 +40,4 @@ jobs:
             --assign-public-ip true \
             --ssh-authorized-keys-file ~/ssh_key.pub \
             --wait-for-state RUNNING \
-            --max-wait-seconds 60 \
-            --debug
+            --max-wait-seconds 60

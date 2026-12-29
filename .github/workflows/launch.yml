@@ -29,6 +29,7 @@ jobs:
 
       - name: Retry loop
         run: |
+          set +e
           END=$((SECONDS + 20400))
           while [ $SECONDS -lt $END ]; do
             echo "$(date): attempting launch..."
@@ -45,8 +46,9 @@ jobs:
               --ssh-authorized-keys-file ~/ssh_key.pub \
               --wait-for-state RUNNING \
               --max-wait-seconds 60
+            STATUS=$?
 
-            if [ $? -eq 0 ]; then
+            if [ $STATUS -eq 0 ]; then
               echo "SUCCESS! Instance launched."
               curl -d "grook-vm is up! Check Oracle Console for the public IP." ntfy.sh/grook-vm-ready-x7k2
               exit 0
